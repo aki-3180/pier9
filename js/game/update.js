@@ -24,6 +24,7 @@ function update(dt, live) {
     for (const r of e.rotors) r.rotation.y = time * 40;
     if (e.flash > 0) { e.flash -= dt; e.bodyMat.emissive.setHex(e.flash > 0 ? 0xffb347 : 0x000000); }
     if (e.T.boss) { bossLook(e, up, dt); if (state === 'over') return; }
+    if (e.type === 'node') { nodeStep(e); continue; } // (alone only) a shield circling its boss
     if (!sim) { // another page flies it: ease toward where that page last put it. A ram (or a charging boss) that reaches us is ours to report
       const k = Math.min(1, dt * (e.ch === 2 ? 18 : 10)); e.x += (e.tx - e.x) * k; e.y += (e.ty - e.y) * k; e.z += (e.tz - e.z) * k;
       const lp = tgtPos(e.tgn); e.g.position.set(e.x, e.y, e.z); e.g.lookAt(lp.x, lp.ey, lp.z);
@@ -35,6 +36,7 @@ function update(dt, live) {
     e.tgn = t.n === undefined ? -1 : t.n;
     let ax, az, ty;
     if (e.type === 'ram') { ax = nx + -nz * e.orbit * 0.25; az = nz + nx * e.orbit * 0.25; ty = d < 9 ? t.y + 1.45 : e.T.alt + t.y * 0.5; }
+    else if (e.type === 'bomb') { const a = d > 1.2 ? 1 : 0; ax = nx * a - nz * e.orbit * 0.12; az = nz * a + nx * e.orbit * 0.12; ty = e.T.alt + t.y; } // straight over its target
     else { const a = d > e.T.range + 2 ? 1 : d < e.T.range - 4 ? -0.8 : 0; ax = nx * a - nz * e.orbit * 0.7; az = nz * a + nx * e.orbit * 0.7; ty = e.T.alt + t.y * 0.5 + Math.sin(time * 1.7 + e.ph) * 0.35; } // a little higher when the player has climbed
     if (MAP.fly && ty > MAP.fly) ty = MAP.fly; // indoors: stay under the roof
     if (e.ch === 2 && e.type === 'charge') { // the charge: straight at where the target stood, until it hits something or runs out
@@ -54,12 +56,15 @@ function update(dt, live) {
       continue;
     }
     if (e.type === 'boss' && (e.st -= dt) <= 0) { e.st = 8; if (enemies.length < (coop ? 10 : 8) + 2 * (np - 1)) { spawnEnemy('ram', e); spawnEnemy('ram', e); if (coop) { spawnEnemy('scout', e); spawnEnemy('scout', e); } } } // lets two rams go every 8 s (in co-op two scouts as well), unless the air is already full
+    if (e.type === 'medic') { mend(e, dt); continue; } // it does not shoot
     if (t.idle) { e.ch = 0; continue; } // nobody to shoot at
+    if (e.type === 'bomb') { if ((e.cd -= dt) <= 0 && d < 3) { dropBomb(e, t); e.cd = 3.6; } continue; }
+    if (e.type === 'wall') { wallAct(e, dt, t, d, ty); continue; }
     if (e.T.boss && e.type !== 'boss') { bossAct(e, dt, t, d, ty); if (state === 'over') return; continue; }
     if (e.burst > 0) { e.bt -= dt; if (e.bt <= 0) { shootBolt(e, e.T.boss && coop ? 12 : 8, t); e.burst--; e.bt = e.T.boss ? 0.14 : 0.2; } }
     e.cd -= dt;
     if (e.cd <= 0 && e.y < ty + 2) {
-      if (d < e.T.range + 10 && !blocked(e.x, e.y, e.z, t.x, t.ey - 0.3, t.z)) { if (e.T.boss) { e.burst = 5; e.bt = 0; e.cd = e.half ? 2.6 : 3.6; } else if (e.type === 'heavy') { e.burst = 3; e.bt = 0; e.cd = 3.2; } else { shootBolt(e, 6, t); e.cd = Math.max(1.6, 3.1 - wave * 0.045) + Math.random() * 1.2; } }
+      if (d < e.T.range + 10 && !blocked(e.x, e.y, e.z, t.x, t.ey - 0.3, t.z)) { if (e.T.boss) { e.burst = 5; e.bt = 0; e.cd = e.half ? 2.6 : 3.6; } else if (e.type === 'heavy') { e.burst = 3; e.bt = 0; e.cd = 3.2; } else { shootBolt(e, e.type === 'mini' ? 4 : 6, t); e.cd = Math.max(1.6, 3.1 - wave * 0.045) + Math.random() * 1.2; } }
       else e.cd = 0.35;
     }
   }
@@ -76,11 +81,12 @@ function update(dt, live) {
     }
     if (dead) { b.on = false; b.m.visible = false; fx(p.x, p.y, p.z, 1.2, COL.alarm, 0.12); }
   }
+  bombStep(dt, up); if (state === 'over') return;
   // pickups: in co-op, one taken here is reported to the page that flies the drones
   for (let i = pickups.length - 1; i >= 0; i--) {
     const p = pickups[i]; p.life -= dt; p.m.rotation.y += dt * 2; p.m.position.y = 0.7 + Math.sin(time * 3 + i) * 0.12;
     const got = up && Math.hypot(p.x - P.x, p.z - P.z) < 1.3;
-    if (got) { const n = 25 + 15 * pl('med'); heal(n); sfx.pick(); announce(`体力 +${n}`); if (coop) { net.claimed.add(p.id); if (!sim) net.pc.push(p.id); } }
+    if (got) { const n = 25 + 8 * pl('med'); heal(n); sfx.pick(); announce(`体力 +${n}`); if (coop) { net.claimed.add(p.id); if (!sim) net.pc.push(p.id); } }
     if (got || (sim && p.life <= 0)) removePickup(p);
   }
 }

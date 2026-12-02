@@ -62,7 +62,7 @@ function frame(now) {
     hudEl.hpNum.textContent = hp; hudEl.hpFill.style.width = Math.min(100, hp / hpMax() * 100) + '%'; hudEl.hpFill.style.background = hp < 35 ? COL.alarm : COL.hull;
     hudEl.wave.textContent = wave; hudEl.left.textContent = enemies.length + queue.length; hudEl.score.textContent = score;
     const bs = pvp ? [] : enemies.filter(e => e.T.boss).slice(0, 2); hudEl.bossRow.hidden = !bs.length; // up to two bars
-    bs.forEach((b, i) => { const f = i ? hudEl.bossFill2 : hudEl.bossFill, n = i ? hudEl.bossName2 : hudEl.bossName; f.style.width = Math.max(0, b.hp / b.max * 100) + '%'; if (n.textContent !== b.T.name) n.textContent = b.T.name; });
+    bs.forEach((b, i) => { const f = i ? hudEl.bossFill2 : hudEl.bossFill, n = i ? hudEl.bossName2 : hudEl.bossName; f.style.width = Math.max(0, b.hp / b.max * 100) + '%'; const nm = b.T.name + (b.shielded ? '　盾あり' : ''); if (n.textContent !== nm) n.textContent = nm; });
     hudEl.bossName2.hidden = hudEl.bossBar2.hidden = bs.length < 2;
     hudEl.ammo.textContent = reloadT > 0 ? '装填中' : ammo; hudEl.ammo.classList.toggle('low', reloadT <= 0 && ammo <= magOf(W) / 4); if (!pvp) paintHotAmmo();
     hudEl.hurt.style.opacity = Math.min(0.85, hurtA + (hp < 30 ? 0.25 : 0));

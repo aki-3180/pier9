@@ -3,26 +3,26 @@
 /* Each upgrade has levels up to max; fx(l) says what level l gives in all. Three that are not yet at their top are offered at random after
    every wave cleared, and the next wave waits until one is taken. Online (co-op and versus) none of this applies: pl() is always 0 there. */
 const PERKS = [
-  { id: 'mag', name: '拡張弾倉', max: 3, fx: l => `全武器の弾倉 +${25 * l}%` },
-  { id: 'rl', name: '速装填', max: 3, fx: l => `装填の時間 -${15 * l}%` },
-  { id: 'rof', name: '速射', max: 3, fx: l => `連射の速さ +${10 * l}%` },
-  { id: 'dmg', name: '強装弾', max: 3, fx: l => `威力 +${12 * l}%` },
-  { id: 'big', name: '徹甲弾', max: 2, fx: l => `重装機とボスへの威力 +${25 * l}%` },
+  { id: 'mag', name: '拡張弾倉', max: 3, fx: l => `全武器の弾倉 +${12 * l}%` },
+  { id: 'rl', name: '速装填', max: 3, fx: l => `装填の時間 -${8 * l}%` },
+  { id: 'rof', name: '速射', max: 3, fx: l => `連射の速さ +${5 * l}%` },
+  { id: 'dmg', name: '強装弾', max: 3, fx: l => `威力 +${6 * l}%` },
+  { id: 'big', name: '徹甲弾', max: 2, fx: l => `重装機とボスへの威力 +${12 * l}%` },
   { id: 'spd', name: '軽装', max: 2, fx: l => `移動の速さ +${7 * l}%` },
-  { id: 'hp', name: '頑丈', max: 3, fx: l => `最大体力 +${20 * l}（取ると +20 回復）` },
-  { id: 'leech', name: '回収', max: 3, fx: l => `撃墜するたびに体力 +${3 * l}` },
-  { id: 'med', name: '救急箱', max: 2, fx: l => `回復箱が +${25 + 15 * l} 回復、落ちやすくなる` },
+  { id: 'hp', name: '頑丈', max: 3, fx: l => `最大体力 +${10 * l}（取ると +10 回復）` },
+  { id: 'leech', name: '回収', max: 3, fx: l => `撃墜するたびに体力 +${1.5 * l}` },
+  { id: 'med', name: '救急箱', max: 2, fx: l => `回復箱が +${25 + 8 * l} 回復、少し落ちやすくなる` },
   { id: 'armor', name: '装甲板', max: 2, fx: l => `各波で最初の${l}発を防ぐ（連鎖も切れない）` },
   { id: 'focus', name: '集中', max: 1, fx: () => '撃たれても連鎖が半分残る' }
 ];
 const MEND = { id: 'mend', name: '応急手当', max: 0, fx: () => '体力を全快する' }; // fills the offer once fewer than three upgrades are left
 const perk = { lv: {}, open: false, offer: [], armor: 0 };
 const pl = id => online ? 0 : perk.lv[id] || 0;
-const hpMax = () => 100 + 20 * pl('hp');
-const magOf = w => Math.round(w.mag * (1 + 0.25 * pl('mag')));
-const rlOf = () => W.rl * (1 - 0.15 * pl('rl'));
-const cdOf = () => W.cd / (1 + 0.1 * pl('rof'));
-const dmgOf = e => 1 + 0.12 * pl('dmg') + (e.type === 'heavy' || e.T.boss ? 0.25 * pl('big') : 0);
+const hpMax = () => 100 + 10 * pl('hp');
+const magOf = w => Math.round(w.mag * (1 + 0.12 * pl('mag')));
+const rlOf = () => W.rl * (1 - 0.08 * pl('rl'));
+const cdOf = () => W.cd / (1 + 0.05 * pl('rof'));
+const dmgOf = e => 1 + 0.06 * pl('dmg') + (e.type === 'heavy' || e.T.boss ? 0.12 * pl('big') : 0);
 const mvOf = () => 1 + 0.07 * pl('spd');
 const heal = n => { P.hp = Math.min(hpMax(), P.hp + n); };
 
@@ -51,9 +51,9 @@ function perkTake(k) {
   if (p === MEND) P.hp = hpMax();
   else {
     perk.lv[p.id] = pl(p.id) + 1;
-    if (p.id === 'hp') heal(20);
+    if (p.id === 'hp') heal(10);
     if (p.id === 'armor') perk.armor = pl('armor');
-    if (p.id === 'mag') WEAPONS.forEach((w, i) => { if (i !== wi) mags[i] = Math.min(mags[i] + magOf(w) - Math.round(w.mag * (1 + 0.25 * (pl('mag') - 1))), magOf(w)); }); // the others grow by the new rounds; the one in hand fills on its next reload
+    if (p.id === 'mag') WEAPONS.forEach((w, i) => { if (i !== wi) mags[i] = Math.min(mags[i] + magOf(w) - Math.round(w.mag * (1 + 0.12 * (pl('mag') - 1))), magOf(w)); }); // the others grow by the new rounds; the one in hand fills on its next reload
   }
   sfx.pick(); announce(p.name, p.fx(pl(p.id)));
 }
@@ -73,7 +73,7 @@ function chainKill(e) { // a drone down alone: what it scores, then the chain gr
   const pts = Math.round(e.T.score * chainMul());
   chain++; chainBest = Math.max(chainBest, chain);
   if (chain % 5 === 0 && chain <= 20) tone('square', 660 + chain * 22, 990 + chain * 22, 0.1, 0.06);
-  chainPaint(); heal(3 * pl('leech'));
+  chainPaint(); heal(1.5 * pl('leech'));
   return pts;
 }
 function chainHit() { // we were hit (alone)
