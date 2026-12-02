@@ -14,10 +14,11 @@ function show(mode) {
     $('eyebrow').textContent = online ? `ルーム ${R.code} ／ ${MODES[R.mode].name} ／ ` + (coop ? `第${wave}波 ／ 得点 ${score}` : `撃破 ${net.k} ／ 被撃破 ${net.d}` + (R.lim > 0 ? ` ／ ${R.lim}キル先取` : '') + (R.endAt ? ` ／ 残り${Math.max(1, Math.ceil((R.endAt - performance.now()) / 60000))}分` : '')) : `第${wave}波 ／ 得点 ${score}`;
     $('heading').textContent = online ? '離席中' : '一時停止';
     $('lead').hidden = !online; if (online) { $('lead').textContent = pvp ? '離席中もその場に残ります。相手からは見えていて、撃たれると倒されます。' : '離席中もその場に残り、ドローンは動き続けます。離席中は狙われず、撃たれません。'; vsBoard($('vsTable'), 99); }
+    else { const t = PERKS.filter(p => pl(p.id)).map(p => p.name + pl(p.id)).join('・'); $('lead').textContent = '強化：' + t; $('lead').hidden = !t; } // alone: the upgrades taken so far
     $('stats').hidden = true; $('go').textContent = '再開する';
   }
   if (mode === 'over') { $('eyebrow').textContent = score >= best && score > 0 ? '自己最高を更新' : (MAP.day ? '日勤警備 ／ ' : '夜勤警備 ／ ') + MAP.tag; $('heading').textContent = '勤務終了'; $('lead').hidden = true; $('stats').hidden = false;
-    $('stScore').textContent = score; $('stWave').textContent = `第${wave}波`; $('stBest').textContent = best; $('go').textContent = 'もう一度'; }
+    $('stScore').textContent = score; $('stWave').textContent = `第${wave}波`; $('stBest').textContent = best; $('stChain').textContent = chainBest; $('go').textContent = 'もう一度'; }
   if (mode === 'lobby') lobbyPaint();
   homeChat();
 }

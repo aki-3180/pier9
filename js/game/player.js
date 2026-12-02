@@ -17,5 +17,5 @@ function setWeapon(i, quiet) {
   guns.forEach((g, k) => { g.visible = k === i; }); flash.position.z = guns[i].userData.fz; $('wName').textContent = W.name; paintHot();
   if (!quiet) { swapT = 0.3; tone('square', 320, 520, 0.05, 0.06); }
 }
-function refill() { WEAPONS.forEach((w, i) => { mags[i] = w.mag; cds[i] = 0; }); ammo = W.mag; reloadT = fireCd = swapT = 0; setAim(false); }
+function refill() { WEAPONS.forEach((w, i) => { mags[i] = magOf(w); cds[i] = 0; }); ammo = magOf(W); reloadT = fireCd = swapT = 0; setAim(false); }
 let queue = [], spawnT = 0, breakT = 0, time = 0, hurtA = 0, dirA = 0, dirAng = 0;

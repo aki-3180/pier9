@@ -223,3 +223,23 @@ body.editing .mate{display:none!important}
 #pickList span{font-size:11px;color:var(--steel)}
 #pickList button[aria-pressed="true"]{background:var(--sodium);border-color:var(--sodium);color:var(--ink)}
 #pickList button[aria-pressed="true"] span{color:var(--ink)}
+/* alone: the chain of kills under the score, and the upgrade picked after each wave (perks.js) */
+#chain{font-size:13px;font-weight:700;color:var(--sodium);margin-top:2px;white-space:nowrap}
+#chain.max{color:var(--alarm)}
+#chain.broke{color:var(--steel)}
+#chain.broke.pop{animation:chainOut 1.6s ease-in forwards}
+@keyframes chainOut{0%,55%{opacity:1}100%{opacity:0}}
+#perk{left:50%;top:54%;transform:translate(-50%,-50%);z-index:3;width:max-content;max-width:min(600px,calc(100% - 32px));pointer-events:auto;
+  background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px;text-align:center}
+#perk p{margin:0;font-size:13px;font-weight:700}
+#perkTitle{font-family:var(--f-display);font-size:18px!important;font-weight:400!important;letter-spacing:.08em}
+#perkNote{color:var(--steel)}
+#perkGain{color:var(--sodium);letter-spacing:.12em;margin-top:-6px!important}
+#perkList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#perkList button{display:grid;align-content:start;gap:3px;min-height:84px;padding:8px 10px;text-align:left;touch-action:manipulation}
+#perkList small{font-family:var(--f-data);font-size:11px;color:var(--sodium)}
+#perkList b{font-size:15px}
+#perkList span{font-size:12px;font-weight:500;color:var(--steel);line-height:1.4}
+#perkList button:hover,#perkList button:focus-visible{border-color:var(--sodium)}
+body.editing #perk{display:none}
+body.online #chain,body.online #perk{display:none}

@@ -23,6 +23,7 @@ let bumpCD = 0, trailT = 0;
 const laserMat = new THREE.MeshBasicMaterial({ color: 0xff3b2e, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
 const laserGeo = new THREE.BoxGeometry(0.035, 0.035, 1);
 function bossLook(e, up, dt) { // on every page: the wind-up glow, the red line, the trail of a run, the rage at half health, a run reaching us
+  if (e.shell) e.shell.visible = e.shielded;
   e.eg.scale.setScalar(e.ch === 1 ? 2.6 + Math.sin(time * 40) * 0.5 : e.ch === 2 ? 2.2 : 1.3);
   if (!e.half && e.hp < e.max / 2) { e.half = true; announce(`${e.T.name} 出力上昇`, '攻撃が激しくなる'); fx(e.x, e.y, e.z, 6 * e.T.scale, e.T.eye, 0.4); tone('sawtooth', 300, 140, 0.4, 0.07); }
   if (e.type === 'sniper') {

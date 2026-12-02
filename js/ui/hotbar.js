@@ -9,7 +9,7 @@ function paintHot() {
   hotSlots.forEach((b, s) => { const w = WEAPONS[hot[s]]; b.querySelector('b').textContent = w.name; b.setAttribute('aria-label', `${s + 1}番の枠 ${w.name}`); b.classList.toggle('on', hot[s] === wi); hotAmmo[s] = -1; });
 }
 function paintHotAmmo() { // a thin bar under each name: what is left in that weapon's magazine
-  hotSlots.forEach((b, s) => { const w = hot[s], a = w === wi ? (reloadT > 0 ? 0 : ammo) : mags[w], f = Math.round(a / WEAPONS[w].mag * 100);
+  hotSlots.forEach((b, s) => { const w = hot[s], a = w === wi ? (reloadT > 0 ? 0 : ammo) : mags[w], f = Math.round(a / magOf(WEAPONS[w]) * 100);
     if (f !== hotAmmo[s]) { hotAmmo[s] = f; b.style.setProperty('--a', f / 100); b.classList.toggle('low', f <= 25); } });
 }
 const cycleWeapon = d => setWeapon(hot[(hot.indexOf(wi) + d + hot.length) % hot.length]); // Q and the wheel step through the slots in their order

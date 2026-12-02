@@ -35,7 +35,7 @@ function frame(now) {
   else {
     const bobY = reduceMotion ? 0 : Math.sin(bob) * 0.035;
     camera.position.set(P.x + (Math.random() - 0.5) * sk, P.ey + bobY + (Math.random() - 0.5) * sk, P.z + (Math.random() - 0.5) * sk); camera.rotation.set(P.pitch + recoil * 0.012, P.yaw, 0);
-    gun.visible = !scoped; const rl = reloadT > 0 ? Math.sin(Math.min(1, (W.rl - reloadT) / W.rl) * Math.PI) : 0, sw = Math.max(0, swapT / 0.3);
+    gun.visible = !scoped; const rl = reloadT > 0 ? Math.sin(Math.min(1, (rlOf() - reloadT) / rlOf()) * Math.PI) : 0, sw = Math.max(0, swapT / 0.3);
     // Aiming brings the sight up to the eye: the gun moves from the hip until the middle of the sight sits on the line of sight, ed in front of the camera.
     // sway: how much of the walking bob reaches the gun. A little stays when aiming, so the housing drifts around the dot.
     const ud = guns[wi].userData, [ey, ez, ed] = ud.eye, e = ads * ads * (3 - 2 * ads), hip = 1 - e, sway = hip + 0.15 * e;
@@ -59,12 +59,12 @@ function frame(now) {
 
   if (state === 'play' && (hudT -= dt) <= 0) {
     hudT = 0.05; const hp = Math.ceil(P.hp);
-    hudEl.hpNum.textContent = hp; hudEl.hpFill.style.width = hp + '%'; hudEl.hpFill.style.background = hp < 35 ? COL.alarm : COL.hull;
+    hudEl.hpNum.textContent = hp; hudEl.hpFill.style.width = Math.min(100, hp / hpMax() * 100) + '%'; hudEl.hpFill.style.background = hp < 35 ? COL.alarm : COL.hull;
     hudEl.wave.textContent = wave; hudEl.left.textContent = enemies.length + queue.length; hudEl.score.textContent = score;
     const bs = pvp ? [] : enemies.filter(e => e.T.boss).slice(0, 2); hudEl.bossRow.hidden = !bs.length; // up to two bars
-    bs.forEach((b, i) => { const f = i ? hudEl.bossFill2 : hudEl.bossFill, n = i ? hudEl.bossName2 : hudEl.bossName; f.style.width = Math.max(0, b.hp / b.max * 100) + '%'; if (n.textContent !== b.T.name) n.textContent = b.T.name; });
+    bs.forEach((b, i) => { const f = i ? hudEl.bossFill2 : hudEl.bossFill, n = i ? hudEl.bossName2 : hudEl.bossName; f.style.width = Math.max(0, b.hp / b.max * 100) + '%'; const nm = b.T.name + (b.shielded ? '　盾あり' : ''); if (n.textContent !== nm) n.textContent = nm; });
     hudEl.bossName2.hidden = hudEl.bossBar2.hidden = bs.length < 2;
-    hudEl.ammo.textContent = reloadT > 0 ? '装填中' : ammo; hudEl.ammo.classList.toggle('low', reloadT <= 0 && ammo <= W.mag / 4); if (!pvp) paintHotAmmo();
+    hudEl.ammo.textContent = reloadT > 0 ? '装填中' : ammo; hudEl.ammo.classList.toggle('low', reloadT <= 0 && ammo <= magOf(W) / 4); if (!pvp) paintHotAmmo();
     hudEl.hurt.style.opacity = Math.min(0.85, hurtA + (hp < 30 ? 0.25 : 0));
     if (online && vsBoard(vsBoardEl, innerHeight < 500 ? 4 : 8)) killLogEl.style.top = vitalsEl.offsetTop + vitalsEl.offsetHeight + 6 + 'px'; // the kill feed sits right under the standings
     hudEl.dmg.style.opacity = dirA; hudEl.dmg.style.transform = `rotate(${dirAng}rad)`;
