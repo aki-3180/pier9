@@ -29,7 +29,7 @@
   </div>
   <div id="killLog" aria-live="polite"></div>
   <div id="topRight">
-    <div id="scoreBox"><div class="label">得点</div><div id="score" class="data">0</div></div>
+    <div id="scoreBox"><div class="label">得点</div><div id="score" class="data">0</div><div id="chain" class="data" hidden></div></div>
     <div id="radarBox"><canvas id="radar" width="168" height="168"></canvas><div id="netInfo"><span id="clock"></span><span id="ping"></span></div></div>
     <button id="chatBtn" aria-label="チャット">会話</button>
     <button id="pauseBtn" aria-label="一時停止"><i></i></button>
@@ -56,6 +56,7 @@
   </div>
   <button id="fireBtn" aria-label="射撃">射撃</button>
   <form id="chatBar" hidden><input id="chatText" maxlength="40" autocomplete="off" spellcheck="false" enterkeyhint="send" placeholder="メッセージ（40文字まで）" aria-label="メッセージ"><button class="ghost solid" id="chatSend">送信</button></form>
+  <div id="perk" hidden><p id="perkTitle"></p><p id="perkGain"></p><div id="perkList"></div><p id="perkNote"></p></div>
   <div id="pick" hidden><p id="pickTitle"></p><p id="pickRecap" hidden></p><div id="pickList"></div><p id="pickNote"></p></div>
 </div>
 
@@ -70,6 +71,7 @@
         <div><span class="label">得点</span><b id="stScore">0</b></div>
         <div><span class="label">到達</span><b id="stWave">1</b></div>
         <div><span class="label">自己最高</span><b id="stBest">0</b></div>
+        <div><span class="label">最大連鎖</span><b id="stChain">0</b></div>
       </div>
       <section id="homeRooms" hidden aria-label="いまあるルーム">
         <div class="hcHead"><span>いまあるルーム</span><span id="hrCount"></span></div>
@@ -179,6 +181,7 @@
 <script src="js/game/player.js"></script>
 <script src="js/ui/hotbar.js"></script>
 <script src="js/ui/hud.js"></script>
+<script src="js/game/perks.js"></script>
 <script src="js/game/waves.js"></script>
 <script src="js/game/combat.js"></script>
 <script src="js/ui/input.js"></script>

@@ -83,8 +83,8 @@ function removePickup(p) { scene.remove(p.m); pickups.splice(pickups.indexOf(p),
 function hurtDrone(e, amt, by) {
   e.flash = 0.09; if ((e.hp -= amt) > 0) return;
   const who = by && by !== R.you ? remotes.get(by) : null, low = who ? who.hp < 45 : P.hp < 45;
-  score += e.T.score;
-  if (e.T.boss || Math.random() < (low ? 0.38 : 0.14) + (wave - 1) * 0.005) dropPickup(e.x, e.z);
+  score += online ? e.T.score : chainKill(e); // alone the chain multiplies it (perks.js)
+  if (e.T.boss || Math.random() < ((low ? 0.38 : 0.14) + (wave - 1) * 0.005) * (1 + 0.5 * pl('med'))) dropPickup(e.x, e.z);
   if (coop) { net.kx.push([e.id, by]); if (by === R.you) net.k++; }
   killEnemy(e);
 }

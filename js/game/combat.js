@@ -2,7 +2,8 @@
 'use strict';
 function damage(d, sx, sz) {
   if (state !== 'play' || (online && (net.dead > 0 || net.pick))) return;
-  P.hp -= d; hurtFrom(sx, sz);
+  if (!online && perk.armor > 0) { perk.armor--; announce('装甲板が防いだ', perk.armor ? `この波はあと${perk.armor}発` : 'この波はもう防げない'); tone('square', 900, 600, 0.08, 0.08); return; } // (alone) the plate takes the hit, and the chain goes on
+  P.hp -= d; hurtFrom(sx, sz); if (!online) chainHit();
   if (P.hp <= 0) { P.hp = 0; if (coop) coopDown(); else gameOver(); }
 }
 function hurtFrom(sx, sz) {
@@ -10,7 +11,7 @@ function hurtFrom(sx, sz) {
   const dx = sx - P.x, dz = sz - P.z, s = Math.sin(P.yaw), c = Math.cos(P.yaw);
   dirAng = Math.atan2(dx * c - dz * s, -dx * s - dz * c); dirA = 1;
 }
-function startReload() { if (reloadT > 0 || ammo === W.mag) return; reloadT = W.rl; sfx.reload(); }
+function startReload() { if (reloadT > 0 || ammo === magOf(W)) return; reloadT = rlOf(); sfx.reload(); }
 
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3();
 function aimDir(out) { const cp = Math.cos(P.pitch); return out.set(-Math.sin(P.yaw) * cp, Math.sin(P.pitch), -Math.cos(P.yaw) * cp); }
@@ -28,7 +29,7 @@ function spreadNow() { return W.sp * (1 - ads * (1 - W.as)); }
 function fire() {
   if (reloadT > 0 || fireCd > 0 || swapT > 0) return;
   if (ammo <= 0) { startReload(); return; }
-  ammo--; fireCd = W.cd; recoil = W.kick; sfx.shot(W.snd); if (online) net.f++;
+  ammo--; fireCd = cdOf(); recoil = W.kick; sfx.shot(W.snd); if (online) net.f++;
   flash.visible = true; flash.material.rotation = Math.random() * 6; setTimeout(() => { flash.visible = false; }, 45);
   const zoom = 1 + (W.zoom - 1) * ads, t = pvp ? null : findTarget((touchMode ? 0.045 : 0.012) / zoom); // versus: no snap, only the weapon's own spread
   let yaw = P.yaw, pitch = P.pitch;
@@ -53,7 +54,7 @@ function fire() {
     tr.m.position.set((mx + hx) / 2, (my + hy) / 2, (mz + hz) / 2); tr.m.lookAt(hx, hy, hz); tr.m.scale.z = len; tr.m.visible = true; tr.life = 0.06;
     if (hitE) {
       marked = true; fx(hx, hy, hz, 0.9, '#ffe2b0', 0.1);
-      const fall = tHit <= r0 ? 1 : tHit >= r1 ? fm : 1 - (1 - fm) * (tHit - r0) / (r1 - r0), amt = pvp ? W.pd * fall * (head ? 1.4 : 1) : W.dmg * fall;
+      const fall = tHit <= r0 ? 1 : tHit >= r1 ? fm : 1 - (1 - fm) * (tHit - r0) / (r1 - r0), amt = pvp ? W.pd * fall * (head ? 1.4 : 1) : W.dmg * fall * dmgOf(hitE);
       const sum = dealt.get(hitE); if (sum) { sum[0] += amt; sum[1] = hx; sum[2] = hy; sum[3] = hz; sum[4] = sum[4] || head; } else dealt.set(hitE, [amt, hx, hy, hz, head]);
       if (pvp) net.dm[hitE.n] = Math.round(((net.dm[hitE.n] || 0) + amt) * 10) / 10; // the victim's page applies it
       else if (coop && !net.auth) { net.hq[hitE.id] = (net.hq[hitE.id] || 0) + amt; hitE.flash = 0.09; } // the page that flies the drones applies it

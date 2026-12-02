@@ -9,7 +9,7 @@ function waveAnnounce(n, bs) { // bs: the bosses of this wave (the flying page p
   announce(`第${n}波`, bs && bs.length ? bs.map(b => TYPES[b].name).join('と') + 'が接近中' : n === 2 ? '突撃機に注意　近づく前に撃て' : n === 4 ? '重装機が接近中' : 'ドローン接近'); sfx.wave();
 }
 function startWave(n) {
-  wave = n; queue = [];
+  wave = n; queue = []; perk.armor = pl('armor');
   // a boss wave alone: the boss and a few escorts. In co-op: the boss and six tenths of an ordinary wave (two bosses and two thirds of that from wave 13); every extra player brings half a wave more
   const boss = isBossWave(n), np = crowd(), plain = Math.min(Math.round(Math.min(4 + n, 24) * (1 + 0.5 * (np - 1))), 48), twin = coop && n >= TWIN_FROM;
   const count = !boss ? plain : coop ? Math.max(2, Math.round(plain * 0.6 * (twin ? 2 / 3 : 1))) : 6 + 2 * (np - 1);
@@ -20,7 +20,7 @@ function startWave(n) {
 }
 function waveClear(n) { // the wave is down: everyone standing gets 20 back, and in co-op the fallen come back
   if (coop && net.dead > 0) { coopSpawn(); announce(`第${n}波 制圧`, '復帰した'); sfx.pick(); net.sendT = 0; }
-  else { P.hp = Math.min(100, P.hp + 20); announce(`第${n}波 制圧`, `ボーナス +${n * 100}　体力 +20`); }
+  else { heal(20); const t = `ボーナス +${n * 100}　体力 +20`; if (coop || !perkOffer(n, t)) announce(`第${n}波 制圧`, t); } // alone: the panel for the upgrade says it instead (perks.js)
 }
 function clearField() {
   while (enemies.length) killEnemy(enemies[0], true);
@@ -28,7 +28,7 @@ function clearField() {
   pickups.forEach(p => scene.remove(p.m)); pickups.length = 0; queue = [];
 }
 function resetGame() {
-  clearField();
+  clearField(); perkReset();
   P.x = MAP.start[0]; P.z = MAP.start[1]; P.y = 0; P.vy = P.vx = P.vz = 0; P.onIce = false; P.ey = EYEH; P.yaw = 0; P.pitch = 0; P.hp = 100; score = 0; refill(); breakT = 0; hurtA = 0; dirA = 0;
   startWave(Math.max(1, Math.min(99, +new URLSearchParams(location.search).get('wave') | 0))); // ?wave=20 starts there, for trying a later wave
 }

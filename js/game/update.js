@@ -14,7 +14,7 @@ function update(dt, live) {
     if (queue.length) { spawnT -= dt; if (spawnT <= 0 && enemies.length < Math.min(Math.min(4 + (wave / 3 | 0), 10) + 2 * (np - 1), 16)) { spawnEnemy(queue.shift()); spawnT = Math.max(0.6, 1.5 - wave * 0.045) / Math.sqrt(np); } }
     else if (!enemies.length && wave > 0) {
       if (breakT <= 0) { breakT = 3.4; score += wave * 100; waveClear(wave); if (coop) net.ev.push(['c', wave]); }
-      else { breakT -= dt; if (breakT <= 0) startWave(wave + 1); }
+      else if (!perk.open || online) { breakT -= dt; if (breakT <= 0) startWave(wave + 1); } // alone, the next wave waits for an upgrade to be picked
     }
   }
   // drones
@@ -80,7 +80,7 @@ function update(dt, live) {
   for (let i = pickups.length - 1; i >= 0; i--) {
     const p = pickups[i]; p.life -= dt; p.m.rotation.y += dt * 2; p.m.position.y = 0.7 + Math.sin(time * 3 + i) * 0.12;
     const got = up && Math.hypot(p.x - P.x, p.z - P.z) < 1.3;
-    if (got) { P.hp = Math.min(100, P.hp + 25); sfx.pick(); announce('体力 +25'); if (coop) { net.claimed.add(p.id); if (!sim) net.pc.push(p.id); } }
+    if (got) { const n = 25 + 15 * pl('med'); heal(n); sfx.pick(); announce(`体力 +${n}`); if (coop) { net.claimed.add(p.id); if (!sim) net.pc.push(p.id); } }
     if (got || (sim && p.life <= 0)) removePickup(p);
   }
 }
@@ -88,7 +88,7 @@ function playerStep(dt) {
   let mx = joy.x, my = joy.y; if (Math.hypot(mx, my) < 0.12) mx = my = 0;
   if (keys.KeyW || keys.ArrowUp) my -= 1; if (keys.KeyS || keys.ArrowDown) my += 1; if (keys.KeyA || keys.ArrowLeft) mx -= 1; if (keys.KeyD || keys.ArrowRight) mx += 1;
   const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
-  const sy = Math.sin(P.yaw), cy = Math.cos(P.yaw), sp = 5.4 * W.mv * (1 - 0.3 * ads), tx = (mx * cy + my * sy) * sp, tz = (-mx * sy + my * cy) * sp;
+  const sy = Math.sin(P.yaw), cy = Math.cos(P.yaw), sp = 5.4 * W.mv * mvOf() * (1 - 0.3 * ads), tx = (mx * cy + my * sy) * sp, tz = (-mx * sy + my * cy) * sp;
   // on ice (a map's MAP.ice, at ground level) the feet do not grip: the speed eases toward where the stick points, a little faster than on land,
   // so a slide is quick to start, slow to turn and slow to stop. A jump keeps the slide it left with. Anywhere else the step is as it always was
   if (P.ground) P.onIce = !!(MAP.ice && P.y < 0.05 && MAP.ice(P.x, P.z));
@@ -110,7 +110,7 @@ function playerStep(dt) {
   if (P.ground) bob += Math.min(1, ml) * dt * 9;
   // weapon
   fireCd -= dt; swapT -= dt; recoil = Math.max(0, recoil - dt * 9);
-  if (reloadT > 0) { reloadT -= dt; if (reloadT <= 0) ammo = W.mag; }
+  if (reloadT > 0) { reloadT -= dt; if (reloadT <= 0) ammo = magOf(W); }
   ads = clamp(ads + (aiming && reloadT <= 0 && swapT <= 0 ? 1 : -1) * dt * W.ar, 0, 1);
   lockOn = !pvp && !!findTarget(0.022 / (1 + (W.zoom - 1) * ads)); // versus: no lock-on cue and no auto fire
   hudEl.cross.classList.toggle('lock', lockOn);

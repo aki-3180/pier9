@@ -53,7 +53,7 @@ addEventListener('wheel', e => { if (state === 'play' && !pvp && swapT <= 0 && e
 addEventListener('mousemove', e => { if (state === 'play' && (locked || mouseFire)) turn(e.movementX || 0, e.movementY || 0); });
 document.addEventListener('pointerlockchange', () => { const was = locked; locked = document.pointerLockElement === layer; if (was && !locked && state === 'play') pause(); });
 addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT') return; // typing a name or a message is not game input
-  keys[e.code] = true; if (state === 'play') { if (online && (e.code === 'Enter' || e.code === 'KeyT')) { e.preventDefault(); chatOpen(); return; } if (e.code === 'KeyR') startReload(); if (e.code === 'KeyQ' && !pvp) cycleWeapon(1); if (/^Digit[1-5]$/.test(e.code)) { const n = +e.code[5] - 1; if (pvp) pickWeapon(n); else setWeapon(hot[n]); } if (e.code === 'Escape' || e.code === 'KeyP') pause(); if (e.code === 'Space') e.preventDefault(); } });
+  keys[e.code] = true; if (state === 'play') { if (online && (e.code === 'Enter' || e.code === 'KeyT')) { e.preventDefault(); chatOpen(); return; } if (e.code === 'KeyR') startReload(); if (e.code === 'KeyQ' && !pvp) cycleWeapon(1); if (perk.open && /^Digit[1-3]$/.test(e.code)) perkTake(+e.code[5] - 1); else if (/^Digit[1-5]$/.test(e.code)) { const n = +e.code[5] - 1; if (pvp) pickWeapon(n); else setWeapon(hot[n]); } if (e.code === 'Escape' || e.code === 'KeyP') pause(); if (e.code === 'Space') e.preventDefault(); } });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouseFire = false; });
 for (const ev of ['contextmenu', 'gesturestart', 'dblclick']) document.addEventListener(ev, e => e.preventDefault());
