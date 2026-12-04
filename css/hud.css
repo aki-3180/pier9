@@ -211,6 +211,14 @@ body.editing .dnum{display:none}
 .mate.occ i{background:transparent;border:2px solid var(--mc);box-shadow:0 0 0 1px rgba(5,8,15,.4)}
 .mate.edge span{display:none}
 body.editing .mate{display:none!important}
+/* the hill rule: its line under the health bar, coloured by whoever holds it, blinking while fought over; its marker a diamond, not a teammate's dot */
+#hillRow{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;line-height:1.2;color:var(--hc,#f2f5f0);text-shadow:0 1px 1px var(--ink),0 0 3px var(--ink)}
+#hillRow[hidden]{display:none}
+#hillRow i{width:8px;height:8px;flex:none;margin-left:1px;background:var(--hc,#f2f5f0);transform:rotate(45deg);box-shadow:0 0 6px var(--hc,#f2f5f0)}
+#hillRow.fight,.hillMk.fight{animation:hillBlink .3s ease-in-out infinite alternate}
+@keyframes hillBlink{to{opacity:.35}}
+.hillMk i{border-radius:1px;transform:rotate(45deg)}
+@media (prefers-reduced-motion: reduce){#hillRow.fight,.hillMk.fight{animation:none}}
 #pick{left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;width:max-content;max-width:min(560px,calc(100% - 32px));pointer-events:auto;
   background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px;text-align:center}
 #pick p{margin:0;font-size:13px;font-weight:700}

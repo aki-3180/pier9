@@ -28,7 +28,7 @@ const seatKey = () => 'seat.' + clientId;
 function seatSave() {
   if (!R.code || !clientId) return;
   const s = { code: R.code, at: Date.now() };
-  if (online) Object.assign(s, { g: R.g, k: net.k, d: net.d, f: net.f, x: +P.x.toFixed(2), y: +P.y.toFixed(2), z: +P.z.toFixed(2), yaw: +P.yaw.toFixed(3),
+  if (online) Object.assign(s, { g: R.g, k: net.k, d: net.d, h: Math.round(net.h * 10) / 10, f: net.f, x: +P.x.toFixed(2), y: +P.y.toFixed(2), z: +P.z.toFixed(2), yaw: +P.yaw.toFixed(3),
     hp: Math.ceil(P.hp), w: wi, dn: net.dead > 0 || net.pick ? 1 : 0 });
   store.set(seatKey(), s);
 }
@@ -115,11 +115,13 @@ function onRoom(m) {
   R.code = String(m.code || R.code); R.you = num(m.you) | 0; R.host = num(m.host) | 0; R.mode = clamp(num(m.mode) | 0, 0, MODES.length - 1); R.map = clamp(num(m.map) | 0, 0, MAPS.length - 1);
   R.phase = m.phase === 'play' ? 'play' : 'lobby'; R.g = num(m.g) | 0; R.ps = Array.isArray(m.ps) ? m.ps.filter(p => Array.isArray(p) && p.length >= 5) : []; R.last = m.last && typeof m.last === 'object' ? m.last : null;
   R.lim = m.lim === undefined ? null : clamp(num(m.lim) | 0, 0, 999);
+  R.rule = m.rule === undefined ? null : clamp(num(m.rule) | 0, 0, RULES.length - 1); // (null: the server predates the rules, so kills only)
   R.endAt = R.phase === 'play' && num(m.left) > 0 ? performance.now() + num(m.left) : 0; // a versus match ends an hour after it began (sent as the time left, so clocks need not agree)
   if (online && !net.ending && (R.phase !== 'play' || R.g !== net.g || mySlot() < 0)) { // the match is over (or our place went)
     if (R.phase !== 'play' && R.last && (R.last.v === 'win' || R.last.v === 'time')) { // someone reached the kill count, or the hour is up: say so for a moment, then everyone goes back to the room
       net.ending = true; announce(R.last.v === 'time' ? '時間切れ' : winText(R.last), R.last.v === 'time' ? '1時間たったので試合終了　ルームに戻ります' : '試合終了　ルームに戻ります'); sfx.wave();
-      setTimeout(() => { net.ending = false; if (online) { matchExit(true); show('lobby'); } }, 2600);
+      const stand = { all: standings(), tp: teamPlay(), hl: hillRule(), coop, wave, score }; // the standings as the match ended: the others leave the match during the pause that follows
+      setTimeout(() => { net.ending = false; if (online) { matchExit(true); lastStand = stand; show('lobby'); } }, 2600);
     } else { matchExit(R.phase !== 'play' || R.g !== net.g); show('lobby'); }
   }
   if (!online && state === 'lobby' && R.phase === 'play' && seenG >= 0 && R.g !== seenG && mySlot() >= 0) matchEnter(null, true); // the host started one
@@ -133,8 +135,8 @@ function matchEnter(back, fresh) { // back: the seat saved before a reload, to c
   audioInit(); const M = MODES[R.mode];
   online = true; coop = !!M.coop; pvp = !coop;
   loadMap(R.map); clearField(); inbox.clear(); for (const n of [...remotes.keys()]) dropRemote(n); liveRemotes.length = 0;
-  if (net.g !== R.g) { net.g = R.g; net.k = net.d = net.f = 0; net.dm = {}; } // back into the same match: the tallies carry on
-  if (back) { net.k = num(back.k) | 0; net.d = num(back.d) | 0; net.f = num(back.f) | 0; } // (also after a reload)
+  if (net.g !== R.g) { net.g = R.g; net.k = net.d = net.f = net.h = 0; net.dm = {}; } // back into the same match: the tallies carry on
+  if (back) { net.k = num(back.k) | 0; net.d = num(back.d) | 0; net.f = num(back.f) | 0; net.h = clamp(num(back.h), 0, 99999); } // (also after a reload)
   inputAt = performance.now(); idleNote = '';
   Object.assign(net, { cd: fresh ? 3 : 0, taken: {}, idleWarn: false, ending: false, seen: {}, lk: 0, dead: 0, sendT: 0, m: [], auth: false, authN: 0, ready: false, t0: time, snap: false, ev: [], kx: [], bl: [], hq: {}, rh: [], pc: [] }); net.claimed.clear(); net.spent.clear();
   killLogEl.textContent = ''; setAim(false); hudEl.bossRow.hidden = true; vsBoardEl._sig = '';
@@ -152,7 +154,7 @@ function matchEnter(back, fresh) { // back: the seat saved before a reload, to c
 }
 function matchExit(ended) { // ended: the match is over for everyone (otherwise only this page goes back to the room)
   if (!online) return;
-  if (ended) lastStand = { all: standings(), tp: teamPlay(), coop, wave, score };
+  if (ended) lastStand = { all: standings(), tp: teamPlay(), hl: hillRule(), coop, wave, score };
   else roomOp({ t: 'ig', v: 0 });
   online = pvp = coop = false; net.pick = false; net.dead = 0; net.auth = false;
   for (const n of [...remotes.keys()]) dropRemote(n); inbox.clear(); liveRemotes.length = 0; clearField();

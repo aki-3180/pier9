@@ -8,14 +8,19 @@ function lobbyPaint() {
   $('lbCode').textContent = R.code || '----';
   segPaint($('lbMode'), R.mode, !host || play); segPaint($('lbMap'), R.map, !host || play);
   $('lbModeNote').textContent = M.note;
-  // the win condition (versus only): endless, or a kill count the host types in
-  const old = R.lim === null, lim = R.lim || 0, limEl = $('lbLim');
+  // the rule (versus only): kills, or the hill. A server that predates rules keeps to kills
+  const oldRule = R.rule === null, hl = hillRule();
+  $('lbRuleRow').hidden = $('lbRuleNote').hidden = !!M.coop; segPaint($('lbRule'), R.rule || 0, !host || play || oldRule);
+  $('lbRuleNote').textContent = oldRule ? (host ? 'ルームサーバーが古いため、ルールは選べません（撃破のみ）。README の手順で server をデプロイし直すと使えます。' : '') : RULES[R.rule].note;
+  // the win condition (versus only): endless, or a count the host types in (kills; in the hill rule, seconds)
+  const old = R.lim === null, lim = R.lim || 0, limEl = $('lbLim'), unit = limUnit();
   $('lbWinRow').hidden = !!M.coop; segPaint($('lbWin'), lim > 0 ? 1 : 0, !host || play || old);
+  $('lbWinCount').textContent = hl ? '秒数' : 'キル数'; limEl.setAttribute('aria-label', hl ? '勝ちになる秒数' : '勝ちになるキル数');
   limEl.hidden = !(lim > 0); limEl.disabled = !host || play; if (document.activeElement !== limEl) limEl.value = lim || '';
   $('lbWinNote').hidden = !!M.coop;
   $('lbWinNote').textContent = old ? (host ? 'ルームサーバーが古いため、勝利条件は選べません（エンドレスのみ）。README の手順で server をデプロイし直すと使えます。' : '')
-    : lim > 0 ? (teamPlay() ? `チームの合計が ${lim} キルに届いたチームの勝ち。` : `${lim} キルに届いた人の勝ち。`) + '決着したら全員ルームに戻ります。1時間で決着しなければ、そこで終わります。'
-    : 'キル上限なし。ホストが「試合を終える」を押すか、始まってから1時間で終わります。';
+    : lim > 0 ? (hl ? (teamPlay() ? `チームの陣地の合計が ${lim} 秒に届いたチームの勝ち。` : `陣地が ${lim} 秒に届いた人の勝ち。`) : teamPlay() ? `チームの合計が ${lim} キルに届いたチームの勝ち。` : `${lim} キルに届いた人の勝ち。`) + '決着したら全員ルームに戻ります。1時間で決着しなければ、そこで終わります。'
+    : (hl ? '秒数の上限なし。' : 'キル上限なし。') + 'ホストが「試合を終える」を押すか、始まってから1時間で終わります。';
   const by = new Map(); for (const p of R.ps) if (p[2] >= 0) by.set(p[2], p);
   const box = $('lbTeams'); box.textContent = '';
   const groups = M.size === 1 || M.coop ? [{ label: M.coop ? '協力' : '個人戦', from: 0, n: M.teams * M.size, col: '' }]
@@ -53,18 +58,24 @@ function lobbyPaint() {
   else if (R.last && R.last.v === 'win') text = winText(R.last);
   else if (L && L.coop) text = `終了　第${L.wave}波まで　得点 ${L.score}`;
   else if (L && L.all.length) {
-    if (L.tp) { const rows = boardRows(L.all, 99, true).filter(r => r.ps), top = rows.filter(r => r.rk === 1); text = top.length > 1 ? '引き分け' : `${teamName(top[0].team)}の勝ち`; }
+    if (L.tp) { const rows = boardRows(L.all, 99, true, L.hl).filter(r => r.ps), top = rows.filter(r => r.rk === 1); text = top.length > 1 ? '引き分け' : `${teamName(top[0].team)}の勝ち`; }
     else text = '1位：' + L.all.filter(r => r.rk === 1).map(r => r.n).join('・');
   }
   if (R.last && R.last.v === 'time') text = '時間切れ（1時間）' + (text ? '　' + text : '');
   lb.hidden = !text; $('lbLastText').textContent = text; $('lbLast').hidden = !L;
-  if (L) { $('lbLast')._sig = ''; drawBoard($('lbLast'), L.all, boardRows(L.all, 99, L.tp), L.coop); }
+  if (L) { $('lbLast')._sig = ''; drawBoard($('lbLast'), L.all, boardRows(L.all, 99, L.tp, L.hl), L.coop, L.hl); }
 }
 $('lbMode').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) roomOp({ t: 'mode', v: +b.dataset.v }); });
 $('lbMap').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) roomOp({ t: 'map', v: +b.dataset.v }); });
-let limPick = 30; // the count the box offers when the host turns kill counting on
-$('lbWin').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) roomOp({ t: 'lim', v: +b.dataset.v ? limPick : 0 }); });
-const limSend = () => { const el = $('lbLim'), v = clamp(Math.round(+el.value) || 0, 1, 999); el.value = v; limPick = v; if (v !== R.lim) roomOp({ t: 'lim', v }); };
+const limPick = [30, 60]; // the count the box offers when the host turns counting on: kills, and seconds in the hill rule
+const limKept = [null, null]; // the win condition each rule had when the host last left it, given back on coming back to it (the hill starts at 60 seconds)
+$('lbWin').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) roomOp({ t: 'lim', v: +b.dataset.v ? limPick[hillRule() ? 1 : 0] : 0 }); });
+const limSend = () => { const el = $('lbLim'), v = clamp(Math.round(+el.value) || 0, 1, 999); el.value = v; limPick[hillRule() ? 1 : 0] = v; if (v !== R.lim) roomOp({ t: 'lim', v }); };
+$('lbRule').addEventListener('click', e => { // the rule and its win condition change together: a count of kills means nothing as seconds
+  const b = e.target.closest('button'), v = b ? +b.dataset.v : -1; if (!b || b.disabled || v === R.rule) return;
+  limKept[R.rule || 0] = R.lim || 0; const lim = limKept[v] !== null ? limKept[v] : v === 1 ? limPick[1] : 0;
+  roomOp({ t: 'rule', v, lim });
+});
 $('lbLim').addEventListener('change', limSend);
 $('lbLim').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); limSend(); $('lbLim').blur(); } });
 $('lbRand').addEventListener('click', () => roomOp({ t: 'rand' }));

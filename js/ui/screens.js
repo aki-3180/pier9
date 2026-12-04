@@ -11,7 +11,7 @@ function show(mode) {
   $('endBtn').hidden = !(mode === 'pause' && online && R.you === R.host); $('vsTable').hidden = !(mode === 'pause' && online);
   if (menu) { titleText(); $('heading').innerHTML = '第九<span>埠頭</span>'; $('lead').hidden = false; $('stats').hidden = true; $('go').textContent = '勤務開始'; }
   if (mode === 'pause') {
-    $('eyebrow').textContent = online ? `ルーム ${R.code} ／ ${MODES[R.mode].name} ／ ` + (coop ? `第${wave}波 ／ 得点 ${score}` : `撃破 ${net.k} ／ 被撃破 ${net.d}` + (R.lim > 0 ? ` ／ ${R.lim}キル先取` : '') + (R.endAt ? ` ／ 残り${Math.max(1, Math.ceil((R.endAt - performance.now()) / 60000))}分` : '')) : `第${wave}波 ／ 得点 ${score}`;
+    $('eyebrow').textContent = online ? `ルーム ${R.code} ／ ${MODES[R.mode].name} ／ ` + (coop ? `第${wave}波 ／ 得点 ${score}` : (hillRule() ? `陣地 ${hillSec(net.h)}秒 ／ 撃破 ${net.k}` : `撃破 ${net.k} ／ 被撃破 ${net.d}`) + (R.lim > 0 ? ` ／ ${R.lim}${limUnit()}先取` : '') + (R.endAt ? ` ／ 残り${Math.max(1, Math.ceil((R.endAt - performance.now()) / 60000))}分` : '')) : `第${wave}波 ／ 得点 ${score}`;
     $('heading').textContent = online ? '離席中' : '一時停止';
     $('lead').hidden = !online; if (online) { $('lead').textContent = pvp ? '離席中もその場に残ります。相手からは見えていて、撃たれると倒されます。' : '離席中もその場に残り、ドローンは動き続けます。離席中は狙われず、撃たれません。'; vsBoard($('vsTable'), 99); }
     else { const t = PERKS.filter(p => pl(p.id)).map(p => p.name + pl(p.id)).join('・'); $('lead').textContent = '強化：' + t; $('lead').hidden = !t; } // alone: the upgrades taken so far

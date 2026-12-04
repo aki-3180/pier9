@@ -7,7 +7,7 @@ function mkRemote(n) {
   const lamp = glow(0xffffff, 0.9); lamp.position.set(0, 1.95, 0); g.add(lamp);
   g.visible = false; scene.add(g);
   return { n, g, mat, dmat, lamp, ghost: false, away: false, x: 0, z: 0, yaw: 0, tx: 0, tz: 0, tyaw: 0, pitch: 0, py: 0, tpy: 0, y: 1.25, r: 0.6, alive: false, name: '', col: COL.steel, slot: -2, team: -1, mate: false,
-    f: 0, d: 0, k: 0, hp: 100, lastShot: -9, fresh: true, last: null, tgt: { me: false, x: 0, y: 0, ey: 0, z: 0 } };
+    f: 0, d: 0, k: 0, h: 0, inHill: false, hp: 100, lastShot: -9, fresh: true, last: null, tgt: { me: false, x: 0, y: 0, ey: 0, z: 0 } };
 }
 function dropRemote(n) { const r = remotes.get(n); if (!r) return; scene.remove(r.g); r.mat.dispose(); r.dmat.dispose(); r.lamp.material.dispose(); remotes.delete(n); }
 // A player whose page has gone quiet (tab closed, reloading, line down, phone asleep) stays where they stood, drawn see-through, until they come back
@@ -20,7 +20,7 @@ function netSend(away) { // away: paused, or the tab is hidden. The player stays
   const s = { g: R.g, x: +P.x.toFixed(2), z: +P.z.toFixed(2), y: +P.y.toFixed(2), yaw: +P.yaw.toFixed(3), pt: +P.pitch.toFixed(3),
     a: net.dead > 0 || net.pick ? 0 : 1, d: net.d, lk: net.lk, k: net.k, f: net.f, hp: Math.max(0, Math.ceil(P.hp)) };
   if (away) s.af = 1;
-  if (pvp) { s.dm = net.dm; s.w = wi; }
+  if (pvp) { s.dm = net.dm; s.w = wi; if (hillRule()) s.ht = Math.round(net.h * 10) / 10; } // ht: our seconds in the hill (the hill rule)
   if (net.m.length) { s.m = net.m; net.m = []; }
   if (coop) {
     if (!net.ready || asleep()) s.nr = 1; // a hidden tab gets about one tick a second: too few to fly the drones

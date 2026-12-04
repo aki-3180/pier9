@@ -34,7 +34,7 @@ function netSync(dt, away) { // away: paused here, or the tab is hidden. The mat
     }
     b.q.length = 0;
     const s = r.last; if (!s) continue;
-    r.tx = clamp(num(s.x), -LX, LX); r.tz = clamp(num(s.z), -LZ, LZ); r.tyaw = num(s.yaw); r.tpy = clamp(num(s.y), 0, 12); r.pitch = clamp(num(s.pt), -1.2, 1.2); r.k = num(s.k) | 0; r.hp = num(s.hp); r.alive = s.a === 1; r.away = s.af === 1; r.w = s.w === undefined ? -1 : clamp(num(s.w) | 0, 0, WEAPONS.length - 1);
+    r.tx = clamp(num(s.x), -LX, LX); r.tz = clamp(num(s.z), -LZ, LZ); r.tyaw = num(s.yaw); r.tpy = clamp(num(s.y), 0, 12); r.pitch = clamp(num(s.pt), -1.2, 1.2); r.k = num(s.k) | 0; r.h = Math.max(0, num(s.ht)); r.hp = num(s.hp); r.alive = s.a === 1; r.away = s.af === 1; r.w = s.w === undefined ? -1 : clamp(num(s.w) | 0, 0, WEAPONS.length - 1);
     ghostly(r, !p[3] || now - b.at > QUIET);
     const k = r.fresh ? 1 : Math.min(1, dt * 12); r.fresh = false;
     r.x += (r.tx - r.x) * k; r.z += (r.tz - r.z) * k; r.py += (r.tpy - r.py) * k; r.y = r.py + 1.25; const da = r.tyaw - r.yaw; r.yaw += Math.atan2(Math.sin(da), Math.cos(da)) * k;
@@ -47,6 +47,7 @@ function netSync(dt, away) { // away: paused here, or the tab is hidden. The mat
     if (P.hp <= 0) { P.hp = 0; net.dead = 3; net.d++; net.lk = hitter.n; setAim(false); pickI = wi; killLog(hitter.name, hitter.col, myName, myCol()); pickShow(`${hitter.name}に撃たれた`, '3秒で復帰。武器を替えるなら今選ぶ' + (touchMode ? '' : '（1〜5 キー）'), false, recap(hitter)); sfx.boom(); net.sendT = 0; }
   } else if (pvp && net.dead > 0 && !away) { net.dead -= dt; if (net.dead <= 0) { vsRespawn(); net.sendT = 0; } } // down while away: back once we return
   if (net.cd > 0) { const was = Math.ceil(net.cd); net.cd -= dt; const n = Math.ceil(net.cd); if (n !== was) countdown(n); }
+  hillStep(dt, away); // (the hill rule: who holds it, and our own seconds)
   if (idleCheck(now)) return; // left the match for idling
   if (coop) coopWipe(); else versusWin();
   if ((net.sendT -= dt) <= 0) { net.sendT = away && !net.auth ? 0.5 : 0.1; netSend(away); } // a page away from the game sends less, unless it flies the drones
@@ -60,7 +61,7 @@ function recap(r) {
 // The countdown at the start of a match: 3, 2, 1, then go
 function countdown(n) {
   if (n > 0) { announce(String(n), '試合開始まで'); tone('square', 520, 520, 0.08, 0.06); return; }
-  if (coop) announce('協力', '仲間とドローンを迎え撃て'); else announce(`${MODES[R.mode].name} 開始`, '相手を見つけて撃て');
+  if (coop) announce('協力', '仲間とドローンを迎え撃て'); else announce(...vsStart());
   sfx.wave();
 }
 /* Idling: no input for three minutes (paused, a hidden tab, or just standing there) takes us out of the match, back to the room,
@@ -134,12 +135,14 @@ function applySnap(s) { // the flying page's word on the drones, the packs, the 
     for (let i = pickups.length - 1; i >= 0; i--) if (!seen.has(pickups[i].id)) removePickup(pickups[i]);
   }
 }
-const winText = r => (r.tp ? `${teamName(num(r.t) | 0)}の勝ち` : `${cleanName(r.n) || '？'}の勝ち`) + `（${num(r.k) | 0}キル）`;
-function versusWin() { // the kill count is reached (by one player, or by a team's total): any page that sees it calls it; the server takes the first
+const winText = r => (r.tp ? `${teamName(num(r.t) | 0)}の勝ち` : `${cleanName(r.n) || '？'}の勝ち`) + (r.h ? `（陣地 ${num(r.k) | 0}秒）` : `（${num(r.k) | 0}キル）`);
+const vsStart = () => hillRule() ? [`${MODES[R.mode].name}・陣地 開始`, '真ん中の陣地を取れ'] : [`${MODES[R.mode].name} 開始`, '相手を見つけて撃て']; // the word at the start of a versus match
+function versusWin() { // the kill count (in the hill rule, the seconds) is reached by one player or by a team's total: any page that sees it calls it; the server takes the first
   if (!(R.lim > 0) || net.won === R.g || net.ending) return;
-  const all = standings(); let res = null;
-  if (teamPlay()) { const t = boardRows(all, 99, true).find(r => r.ps && r.k >= R.lim); if (t) res = { v: 'win', tp: 1, t: t.team, k: t.k }; }
-  else { const p = all.find(r => r.k >= R.lim); if (p) res = { v: 'win', tp: 0, n: p.n, k: p.k }; }
+  const hl = hillRule(), val = r => hl ? r.h : r.k, all = standings(); let res = null;
+  if (teamPlay()) { const t = boardRows(all, 99, true, hl).find(r => r.ps && val(r) >= R.lim); if (t) res = { v: 'win', tp: 1, t: t.team, k: Math.floor(val(t)) }; }
+  else { const p = all.find(r => val(r) >= R.lim); if (p) res = { v: 'win', tp: 0, n: p.n, k: Math.floor(val(p)) }; }
+  if (res && hl) res.h = 1;
   if (res) { net.won = R.g; roomOp({ t: 'wipe', res }); }
 }
 function coopWipe() { // everyone in the match is down: the flying page calls it

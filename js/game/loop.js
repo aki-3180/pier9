@@ -53,9 +53,9 @@ function frame(now) {
     co = ud.lens ? Math.round(hip * 10) / 20 : 0.5; // the reticle hands over to the dot
   }
   if (co !== crossO) { crossO = co; hudEl.cross.style.opacity = co; }
-  renderer.clear(); renderer.render(scene, camera);
+  hillDraw(); renderer.clear(); renderer.render(scene, camera);
   if (gun.visible) { renderer.clearDepth(); renderer.render(gunScene, gunCam); }
-  drawDmgNums(dt); drawMates(dt);
+  drawDmgNums(dt); drawMates(dt); drawHillMark();
 
   if (state === 'play' && (hudT -= dt) <= 0) {
     hudT = 0.05; const hp = Math.ceil(P.hp);
@@ -68,6 +68,6 @@ function frame(now) {
     hudEl.hurt.style.opacity = Math.min(0.85, hurtA + (hp < 30 ? 0.25 : 0));
     if (online && vsBoard(vsBoardEl, innerHeight < 500 ? 4 : 8)) killLogEl.style.top = vitalsEl.offsetTop + vitalsEl.offsetHeight + 6 + 'px'; // the kill feed sits right under the standings
     hudEl.dmg.style.opacity = dirA; hudEl.dmg.style.transform = `rotate(${dirAng}rad)`;
-    drawRadar();
+    hillHud(); drawRadar();
   }
 }
