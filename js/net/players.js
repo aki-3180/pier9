@@ -20,7 +20,7 @@ function netSend(away) { // away: paused, or the tab is hidden. The player stays
   const s = { g: R.g, x: +P.x.toFixed(2), z: +P.z.toFixed(2), y: +P.y.toFixed(2), yaw: +P.yaw.toFixed(3), pt: +P.pitch.toFixed(3),
     a: net.dead > 0 || net.pick ? 0 : 1, d: net.d, lk: net.lk, k: net.k, f: net.f, hp: Math.max(0, Math.ceil(P.hp)) };
   if (away) s.af = 1;
-  if (pvp) { s.dm = net.dm; s.w = wi; if (hillRule()) s.ht = Math.round(net.h * 10) / 10; } // ht: our seconds in the hill (the hill rule)
+  if (pvp) { s.dm = net.dm; s.w = wi; if (hillRule()) s.ht = Math.floor(net.h * 10) / 10; } // ht: our seconds in the hill (the hill rule), cut down, never up: no page may see us reach the count before we do
   if (net.m.length) { s.m = net.m; net.m = []; }
   if (coop) {
     if (!net.ready || asleep()) s.nr = 1; // a hidden tab gets about one tick a second: too few to fly the drones

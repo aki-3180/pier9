@@ -47,9 +47,9 @@ function netSync(dt, away) { // away: paused here, or the tab is hidden. The mat
     if (P.hp <= 0) { P.hp = 0; net.dead = 3; net.d++; net.lk = hitter.n; setAim(false); pickI = wi; killLog(hitter.name, hitter.col, myName, myCol()); pickShow(`${hitter.name}に撃たれた`, '3秒で復帰。武器を替えるなら今選ぶ' + (touchMode ? '' : '（1〜5 キー）'), false, recap(hitter)); sfx.boom(); net.sendT = 0; }
   } else if (pvp && net.dead > 0 && !away) { net.dead -= dt; if (net.dead <= 0) { vsRespawn(); net.sendT = 0; } } // down while away: back once we return
   if (net.cd > 0) { const was = Math.ceil(net.cd); net.cd -= dt; const n = Math.ceil(net.cd); if (n !== was) countdown(n); }
-  hillStep(dt, away); // (the hill rule: who holds it, and our own seconds)
+  hillStep(away); // (the hill rule: who holds it, and our own seconds)
   if (idleCheck(now)) return; // left the match for idling
-  if (coop) coopWipe(); else versusWin();
+  if (coop) coopWipe(); else versusWin(away);
   if ((net.sendT -= dt) <= 0) { net.sendT = away && !net.auth ? 0.5 : 0.1; netSend(away); } // a page away from the game sends less, unless it flies the drones
 }
 // How we went down (versus): the gun and range it came from, the health the shooter had left, and who did how much this life
@@ -137,13 +137,22 @@ function applySnap(s) { // the flying page's word on the drones, the packs, the 
 }
 const winText = r => (r.tp ? `${teamName(num(r.t) | 0)}の勝ち` : `${cleanName(r.n) || '？'}の勝ち`) + (r.h ? `（陣地 ${num(r.k) | 0}秒）` : `（${num(r.k) | 0}キル）`);
 const vsStart = () => hillRule() ? [`${MODES[R.mode].name}・陣地 開始`, '真ん中の陣地を取れ'] : [`${MODES[R.mode].name} 開始`, '相手を見つけて撃て']; // the word at the start of a versus match
-function versusWin() { // the kill count (in the hill rule, the seconds) is reached by one player or by a team's total: any page that sees it calls it; the server takes the first
+function versusWin(away) { // the kill count (in the hill rule, the seconds) is reached by one player or by a team's total: any page that sees it calls it; the server takes the first
   if (!(R.lim > 0) || net.won === R.g || net.ending) return;
   const hl = hillRule(), val = r => hl ? r.h : r.k, all = standings(); let res = null;
   if (teamPlay()) { const t = boardRows(all, 99, true, hl).find(r => r.ps && val(r) >= R.lim); if (t) res = { v: 'win', tp: 1, t: t.team, k: Math.floor(val(t)) }; }
   else { const p = all.find(r => val(r) >= R.lim); if (p) res = { v: 'win', tp: 0, n: p.n, k: Math.floor(val(p)) }; }
   if (res && hl) res.h = 1;
-  if (res) { net.won = R.g; roomOp({ t: 'wipe', res }); }
+  if (res) { net.won = R.g; netSend(away); net.sendT = 0.1; roomOp({ t: 'wipe', res }); } // our latest tallies first: the server stops passing states on once the match is over, and handles one line's messages in order
+}
+/* The last word from each page not yet taken in (messages wait in the inbox for the next frame): its totals, when the match ends,
+   so the standings kept are not a message behind. The same rule as netSync for a player going down by our hand; r.d is moved on, so netSync does not count it again. */
+function inboxTotals() {
+  for (const [n, b] of inbox) {
+    const r = remotes.get(n); if (!r || !b.q.length) continue;
+    for (const s of b.q) { const d = num(s.d); if (pvp && d > r.d && num(s.lk) === R.you) net.k++; r.d = d; }
+    const s = b.q[b.q.length - 1]; r.k = num(s.k) | 0; r.h = Math.max(0, num(s.ht));
+  }
 }
 function coopWipe() { // everyone in the match is down: the flying page calls it
   if (!net.auth || wave < 1 || net.wiped === R.g || !(net.dead > 0)) return;

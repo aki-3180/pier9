@@ -1,7 +1,7 @@
 // The list of maps (names, spawns, title camera) and switching between them.
 'use strict';
-/* hill: the hill in the versus rule of that name. A standing cylinder: centre x, z and radius r on the ground, and the band of foot heights y0..y1 that counts
-   as in it (so one floor of a building, not the ones above or below). fy: the floor its ring is drawn on. Each sits where the map is fair to both sides:
+/* hill: the hill in the versus rule of that name. A circle, centre x, z and radius r, and the band y0..y1 of the heights of the floors in it that count
+   (so one floor of a building, not the ones above or below): a player counts by the floor under them (floorAt), so a jump does not take them out. fy: the floor its ring is drawn on. Each sits where the map is fair to both sides:
    on the mirror line of a mirrored map, at the centre of a point-symmetric one; on the warehouse street (not symmetric) on the office, about as far from either side's spawns.
    bh: how tall its beam of light stands (7 m unless a floor or walkway above, outside the hill, would cut through it).
    yard: inside the painted circle, on the ground (the edge of a container roof that reaches into it is out). depot: the office's ground floor (the roof and the upper half of its outside stair are out). market: the auction stand and the floor round it.

@@ -218,6 +218,7 @@ body.editing .mate{display:none!important}
 #hillRow.fight,.hillMk.fight{animation:hillBlink .3s ease-in-out infinite alternate}
 @keyframes hillBlink{to{opacity:.35}}
 .hillMk i{border-radius:1px;transform:rotate(45deg)}
+.mate.hillMk.edge span{display:block}
 @media (prefers-reduced-motion: reduce){#hillRow.fight,.hillMk.fight{animation:none}}
 #pick{left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;width:max-content;max-width:min(560px,calc(100% - 32px));pointer-events:auto;
   background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px;text-align:center}

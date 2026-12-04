@@ -28,7 +28,7 @@ const seatKey = () => 'seat.' + clientId;
 function seatSave() {
   if (!R.code || !clientId) return;
   const s = { code: R.code, at: Date.now() };
-  if (online) Object.assign(s, { g: R.g, k: net.k, d: net.d, h: Math.round(net.h * 10) / 10, f: net.f, x: +P.x.toFixed(2), y: +P.y.toFixed(2), z: +P.z.toFixed(2), yaw: +P.yaw.toFixed(3),
+  if (online) Object.assign(s, { g: R.g, k: net.k, d: net.d, h: Math.floor(net.h * 10) / 10, f: net.f, x: +P.x.toFixed(2), y: +P.y.toFixed(2), z: +P.z.toFixed(2), yaw: +P.yaw.toFixed(3),
     hp: Math.ceil(P.hp), w: wi, dn: net.dead > 0 || net.pick ? 1 : 0 });
   store.set(seatKey(), s);
 }
@@ -120,7 +120,7 @@ function onRoom(m) {
   if (online && !net.ending && (R.phase !== 'play' || R.g !== net.g || mySlot() < 0)) { // the match is over (or our place went)
     if (R.phase !== 'play' && R.last && (R.last.v === 'win' || R.last.v === 'time')) { // someone reached the kill count, or the hour is up: say so for a moment, then everyone goes back to the room
       net.ending = true; announce(R.last.v === 'time' ? '時間切れ' : winText(R.last), R.last.v === 'time' ? '1時間たったので試合終了　ルームに戻ります' : '試合終了　ルームに戻ります'); sfx.wave();
-      const stand = { all: standings(), tp: teamPlay(), hl: hillRule(), coop, wave, score }; // the standings as the match ended: the others leave the match during the pause that follows
+      inboxTotals(); const stand = { all: standings(), tp: teamPlay(), hl: hillRule(), coop, wave, score }; // the standings as the match ended: the others leave the match during the pause that follows
       setTimeout(() => { net.ending = false; if (online) { matchExit(true); lastStand = stand; show('lobby'); } }, 2600);
     } else { matchExit(R.phase !== 'play' || R.g !== net.g); show('lobby'); }
   }
@@ -154,7 +154,7 @@ function matchEnter(back, fresh) { // back: the seat saved before a reload, to c
 }
 function matchExit(ended) { // ended: the match is over for everyone (otherwise only this page goes back to the room)
   if (!online) return;
-  if (ended) lastStand = { all: standings(), tp: teamPlay(), hl: hillRule(), coop, wave, score };
+  if (ended) { inboxTotals(); lastStand = { all: standings(), tp: teamPlay(), hl: hillRule(), coop, wave, score }; }
   else roomOp({ t: 'ig', v: 0 });
   online = pvp = coop = false; net.pick = false; net.dead = 0; net.auth = false;
   for (const n of [...remotes.keys()]) dropRemote(n); inbox.clear(); liveRemotes.length = 0; clearField();
