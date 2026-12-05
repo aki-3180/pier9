@@ -12,7 +12,7 @@
 #lbMode button,#lbMap button{padding-left:8px;padding-right:8px}
 .seg.ro button{cursor:default}
 .seg.ro button[aria-pressed="false"]{opacity:.55}
-#lbModeNote,#lbNote,#lbWinNote{margin:0;font-size:13px;line-height:1.6;color:var(--steel)}
+#lbModeNote,#lbRuleNote,#lbNote,#lbWinNote{margin:0;font-size:13px;line-height:1.6;color:var(--steel)}
 .winCtl{display:flex;gap:8px;align-items:center}
 #lbWin button{padding-left:8px;padding-right:8px}
 #lbLim{width:4.6em;font-family:var(--f-data);font-size:18px;font-weight:700;padding:6px 8px;min-height:40px;box-sizing:border-box;background:var(--ink);color:var(--sodium);border:1px solid var(--line);border-radius:4px;text-align:center;-webkit-user-select:text;user-select:text}

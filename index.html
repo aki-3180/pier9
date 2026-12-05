@@ -23,6 +23,7 @@
   <div id="vitals">
     <div id="hpRow"><span class="label">体力</span><span id="hpNum" class="data">100</span></div>
     <div id="hpBar"><div id="hpFill"></div></div>
+    <div id="hillRow" hidden><i></i><span id="hillText"></span></div>
     <div id="waveRow"><span>第<b id="waveNum">1</b>波</span><span class="label">残り <b id="leftNum">0</b> 機</span></div>
     <div id="bossRow" hidden><span class="label" id="bossName">統括機</span><div class="bossBar"><div id="bossFill" class="bossFill"></div></div><span class="label" id="bossName2" hidden></span><div class="bossBar" id="bossBar2" hidden><div id="bossFill2" class="bossFill"></div></div></div>
     <table id="vsBoard" class="board"></table>
@@ -118,7 +119,7 @@
         <li><b>武器</b>武器枠1〜5のボタンを押すとその武器に持ち替え。枠は1つずつボタン配置で動かせる。枠の並びは設定の「武器の並び」で入れ替えられる。対戦では出撃のたびに一丁だけ選ぶ</li>
         <li><b>跳ぶ</b>木箱を足場にすればコンテナの上へ登れる。倉庫街と魚市場の階段は歩くだけで上がれる</li>
         <li><b>マップ</b>コンテナ場・倉庫街・魚市場・横丁・上屋・突堤の6つ。横丁は見通しが短く、SG 向き。上屋は屋根の下の撃ち合い。突堤は見通しが長く、SR 向き。ルームではホストが選ぶ</li>
-        <li><b>ルーム</b>名前を入れて「ルームを作る」か、4桁の番号で「ルームに参加」。モードは 1v1v…・2v2v…・3v3・4v4・協力。対戦は狙いの補正とオート射撃が無し、頭は1.4倍、倒すと体力 +50、3秒で復帰。会話ボタン（パソコンは Enter か T）でチャット</li>
+        <li><b>ルーム</b>名前を入れて「ルームを作る」か、4桁の番号で「ルームに参加」。モードは 1v1v…・2v2v…・3v3・4v4・協力。対戦はルールを「撃破」（倒した数）か「陣地」（真ん中の陣地に相手なしでいた秒数）から選ぶ。対戦は狙いの補正とオート射撃が無し、頭は1.4倍、倒すと体力 +50、3秒で復帰。会話ボタン（パソコンは Enter か T）でチャット</li>
         <li id="pcHow"><b>パソコン</b>WASD で移動、クリックで射撃、右クリックで構える、1〜5（枠の番号）・Q・ホイールで武器、スペースで跳ぶ、R で装填</li>
       </ul>
     </div>
@@ -133,10 +134,13 @@
       <div class="opt"><span>モード</span>
         <div class="seg" id="lbMode"><button data-v="0">1v1v…</button><button data-v="1">2v2v…</button><button data-v="2">3v3</button><button data-v="3">4v4</button><button data-v="4">協力</button></div></div>
       <p id="lbModeNote"></p>
+      <div class="opt" id="lbRuleRow"><span>ルール</span>
+        <div class="seg" id="lbRule"><button data-v="0">撃破</button><button data-v="1">陣地</button></div></div>
+      <p id="lbRuleNote"></p>
       <div class="opt" id="lbMapRow"><span>マップ</span>
         <div class="seg" id="lbMap"><button data-v="0">コンテナ場</button><button data-v="1">倉庫街</button><button data-v="2">魚市場</button><button data-v="3">横丁</button><button data-v="4">上屋</button><button data-v="5">突堤</button><button data-v="6">サイロ</button><button data-v="7">聖夜</button><button data-v="8">スケート場</button></div></div>
       <div class="opt" id="lbWinRow"><span>勝利条件</span>
-        <span class="winCtl"><span class="seg" id="lbWin"><button data-v="0">エンドレス</button><button data-v="1">キル数</button></span>
+        <span class="winCtl"><span class="seg" id="lbWin"><button data-v="0">エンドレス</button><button data-v="1" id="lbWinCount">キル数</button></span>
           <input id="lbLim" type="number" inputmode="numeric" min="1" max="999" step="1" autocomplete="off" aria-label="勝ちになるキル数" hidden></span></div>
       <p id="lbWinNote"></p>
       <div id="lbHostRow"><button class="ghost" id="lbRand">ランダム</button><button id="lbStart">開始</button></div>
@@ -193,6 +197,7 @@
 <script src="js/ui/chat.js"></script>
 <script src="js/net/players.js"></script>
 <script src="js/net/sync.js"></script>
+<script src="js/net/hill.js"></script>
 <script src="js/ui/board.js"></script>
 <script src="js/net/connection.js"></script>
 <script src="js/ui/lobby.js"></script>

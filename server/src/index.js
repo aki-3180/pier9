@@ -10,6 +10,7 @@ const MAX = 8;                     // ひとつのルームに入れる人数
 const SLOTS = [8, 8, 6, 8, 8];     // モードごとの枠の数：1v1v…, 2v2v…, 3v3, 4v4, 協力
 const SIZE = [1, 2, 3, 4, 8];      // 1チームの人数
 const MAPS = 9;
+const RULES = 2;                  // 対戦のルール：0＝撃破（キル数を競う）、1＝陣地（真ん中の陣地にいた秒数を競う）。協力では使わない
 const GRACE = 60000;               // 回線が切れた人（タブを閉じた・再読み込みした・回線が切れた）の枠と試合の居場所を取っておく時間
 const HOST_WAIT = 10000;
 const LIMIT = 3600000;             // 人対人の試合（協力以外）は、始まってからこれだけで終わる
@@ -63,7 +64,7 @@ export class Room extends DurableObject {
     let r = this.room;
     if (op === 'create') {
       if (r && this.members().length) return refuse('taken');
-      r = this.room = { code, mode: 0, map: Math.abs(parseInt(q.get('map'), 10) | 0) % MAPS, phase: 'lobby', g: 0, host: 0, seq: 0, members: {}, last: null, lim: 0 };
+      r = this.room = { code, mode: 0, map: Math.abs(parseInt(q.get('map'), 10) | 0) % MAPS, phase: 'lobby', g: 0, host: 0, seq: 0, members: {}, last: null, lim: 0, rule: 0 };
     } else if (!r || !this.members().length) return refuse('nf');
     let m = r.members[id];
     if (!m) {
@@ -104,7 +105,12 @@ export class Room extends DurableObject {
         r.mode = v; place(r, ms.filter(o => o.slot >= 0).sort((a, b) => a.slot - b.slot)); break;
       }
       case 'map': { const v = d.v | 0; if (!host || !lobby || v < 0 || v >= MAPS || v === r.map) return; r.map = v; break; }
-      case 'lim': { const v = d.v | 0; if (!host || !lobby || v < 0 || v > 999 || v === (r.lim || 0)) return; r.lim = v; break; } // 対戦の勝利条件：このキル数で決着（0 はエンドレス）
+      case 'lim': { const v = d.v | 0; if (!host || !lobby || v < 0 || v > 999 || v === (r.lim || 0)) return; r.lim = v; break; } // 対戦の勝利条件：このキル数（陣地のルールでは秒数）で決着（0 はエンドレス）
+      case 'rule': { // ホストだけ。lim が付いていれば勝利条件も一緒に変える（ルールが変わると数える単位が変わるので。2回に分けると配信も2回になる）
+        const v = d.v | 0, lim = d.lim === undefined ? -1 : d.lim | 0; if (!host || !lobby || v < 0 || v >= RULES || lim < -1 || lim > 999) return;
+        if (v === (r.rule || 0) && (lim < 0 || lim === (r.lim || 0))) return;
+        r.rule = v; if (lim >= 0) r.lim = lim; break;
+      }
       case 'rand': { // ホストだけ。つながっている全員を混ぜて、枠に振り分ける
         if (!host || !lobby) return;
         const list = ms.filter(o => !o.off);
@@ -176,7 +182,7 @@ export class Room extends DurableObject {
   async report() { // ホームのルーム一覧へ、このルームの概要を知らせる（変わったときと、1分ごと）
     const r = this.room, code = this.code; if (!code) return;
     let info = null;
-    if (r) { const h = r.members && Object.values(r.members).find(m => m.n === r.host); info = { mode: r.mode, map: r.map, phase: r.phase, n: this.members().length, host: h ? h.name : '', lim: r.lim || 0 }; }
+    if (r) { const h = r.members && Object.values(r.members).find(m => m.n === r.host); info = { mode: r.mode, map: r.map, phase: r.phase, n: this.members().length, host: h ? h.name : '', lim: r.lim || 0, rule: r.rule || 0 }; }
     const sig = JSON.stringify(info), now = Date.now();
     if (sig === this.sent && now - (this.sentAt || 0) < BEAT) return;
     this.sent = sig; this.sentAt = now;
@@ -186,7 +192,7 @@ export class Room extends DurableObject {
   send() {
     const r = this.room, ps = this.members().map(m => [m.n, m.name, m.slot, m.off ? 0 : 1, m.ig]);
     const left = r.phase === 'play' && r.mode !== COOP && r.t0 ? Math.max(0, r.t0 + LIMIT - Date.now()) : 0; // 試合の残り時間（ミリ秒。時計のずれが出ないよう、残りで送る）
-    const out = { t: 'room', code: r.code, mode: r.mode, map: r.map, phase: r.phase, g: r.g, host: r.host, last: r.last, lim: r.lim || 0, left, ps, you: 0 };
+    const out = { t: 'room', code: r.code, mode: r.mode, map: r.map, phase: r.phase, g: r.g, host: r.host, last: r.last, lim: r.lim || 0, rule: r.rule || 0, left, ps, you: 0 };
     for (const ws of this.ctx.getWebSockets()) {
       const i = this.who(ws), m = r.members[i.id]; if (!m || m.k !== i.k) continue;
       out.you = i.n; try { ws.send(JSON.stringify(out)); } catch (_) {}
@@ -233,13 +239,13 @@ export class Home extends DurableObject {
   async rooms() {
     const all = (await this.ctx.storage.get('rooms')) || {}, now = Date.now(); let pruned = false;
     for (const c of Object.keys(all)) if (now - all[c].at > GONE) { delete all[c]; pruned = true; }
-    const list = Object.entries(all).map(([code, v]) => ({ code, mode: v.mode, map: v.map, phase: v.phase, n: v.n, max: MAX, host: v.host, lim: v.lim })).sort((a, b) => a.code.localeCompare(b.code));
+    const list = Object.entries(all).map(([code, v]) => ({ code, mode: v.mode, map: v.map, phase: v.phase, n: v.n, max: MAX, host: v.host, lim: v.lim, rule: v.rule || 0 })).sort((a, b) => a.code.localeCompare(b.code));
     return { all, list, pruned };
   }
   async room(code, info) { // ルームから呼ばれる（RPC）
     if (!/^\d{4}$/.test(String(code))) return;
     const { all } = await this.rooms(), before = JSON.stringify(all[code] ? { ...all[code], at: 0 } : null);
-    if (info) all[code] = { mode: info.mode | 0, map: info.map | 0, phase: info.phase === 'play' ? 'play' : 'lobby', n: info.n | 0, host: clean(info.host, 10), lim: info.lim | 0, at: Date.now() };
+    if (info) all[code] = { mode: info.mode | 0, map: info.map | 0, phase: info.phase === 'play' ? 'play' : 'lobby', n: info.n | 0, host: clean(info.host, 10), lim: info.lim | 0, rule: info.rule | 0, at: Date.now() };
     else delete all[code];
     await this.ctx.storage.put('rooms', all);
     if (JSON.stringify(all[code] ? { ...all[code], at: 0 } : null) !== before) this.cast({ t: 'rooms', rooms: (await this.rooms()).list }); // 「まだある」だけの知らせは配らない

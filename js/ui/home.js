@@ -45,15 +45,15 @@ function homeChat() { // called whenever the screen changes or the tab is shown 
   if (ws) { try { ws.close(1000); } catch (_) {} }
 }
 const hrEl = $('homeRooms'), hrList = $('hrList'), hrCount = $('hrCount');
-function hrPaint(list) { // one row per room: number, mode and map, host, people, waiting or playing
+function hrPaint(list) { // one row per room: number, mode (and the hill rule) and map, host, people, waiting or playing
   const rooms = (Array.isArray(list) ? list : []).filter(r => r && /^\d{4}$/.test(String(r.code))).slice(0, 50);
   hrList.textContent = ''; hrCount.textContent = rooms.length ? `${rooms.length}部屋` : '';
   if (!rooms.length) { const p = document.createElement('p'); p.className = 'none'; p.textContent = 'いまはルームがありません。「ルームを作る」で作れます。'; hrList.append(p); return; }
   for (const r of rooms) {
     const n = clamp(num(r.n) | 0, 0, 99), max = clamp(num(r.max) | 0, 1, 99) || 8, M = MODES[clamp(num(r.mode) | 0, 0, MODES.length - 1)], mp = MAPS[clamp(num(r.map) | 0, 0, MAPS.length - 1)];
-    const lim = !M.coop && num(r.lim) > 0 ? `・${num(r.lim) | 0}キル先取` : '', host = cleanName(r.host), play = r.phase === 'play', full = n >= max;
+    const hl = !M.coop && num(r.rule) === 1, lim = !M.coop && num(r.lim) > 0 ? `・${num(r.lim) | 0}${hl ? '秒' : 'キル'}先取` : '', host = cleanName(r.host), play = r.phase === 'play', full = n >= max;
     const b = document.createElement('button'), c = document.createElement('span'), t = document.createElement('span'), u = document.createElement('span'), k = document.createElement('span'), st = document.createElement('small');
-    c.className = 'code'; c.textContent = r.code; t.textContent = `${M.name}・${mp.name}${lim}`; u.className = 'sub'; u.textContent = host ? `ホスト ${host}` : '';
+    c.className = 'code'; c.textContent = r.code; t.textContent = `${M.name}${hl ? '・陣地' : ''}・${mp.name}${lim}`; u.className = 'sub'; u.textContent = host ? `ホスト ${host}` : '';
     k.className = 'cnt'; k.textContent = `${n}/${max}`; st.textContent = full ? '満員' : play ? '試合中' : '待機中'; if (play || full) st.className = 'play'; k.append(st);
     b.append(c, t, k, u); b.disabled = full; b.title = full ? '満員です' : `ルーム ${r.code} に入る`;
     b.addEventListener('click', () => joinRoom(String(r.code)));
